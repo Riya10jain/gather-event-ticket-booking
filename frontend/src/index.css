@@ -1,0 +1,25 @@
+@import "tailwindcss";
+
+:root {
+  --ink: #1a1a1a;
+  --paper: #faf8f4;
+  --accent: #c45d2c;
+  --accent-dark: #a44a20;
+  --muted: #6b6560;
+  --line: #e6e1da;
+  --surface: #ffffff;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: "DM Sans", system-ui, -apple-system, sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+  min-width: 320px;
+}
+
+h1, h2, h3, .serif { font-family: "DM Serif Display", Georgia, serif; }
+
+button { cursor: pointer; }
+input, select, textarea { font: inherit; }
