@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import request from 'supertest';
 import { setupTestApp, teardownTestApp } from './helpers';
+import { getJwtSecret } from '../src/services/authService';
 
 let app: any;
 let dbPath: string;
@@ -29,15 +30,16 @@ describe('POST /api/auth/register', () => {
     expect(res.body.token).toBeTruthy();
   });
 
-  it('registers an admin when role is admin', async () => {
+  it('ignores role from public registration and always creates a normal user', async () => {
     const res = await request(app).post('/api/auth/register').send({
-      name: 'Admin',
-      email: 'admin@example.com',
+      name: 'Attacker',
+      email: 'attacker@example.com',
       password: 'password123',
       role: 'admin',
     });
     expect(res.status).toBe(201);
-    expect(res.body.user.role).toBe('admin');
+    expect(res.body.user.role).toBe('user');
+    expect(res.body.user).not.toHaveProperty('password_hash');
   });
 
   it('rejects duplicate email', async () => {
@@ -80,6 +82,22 @@ describe('POST /api/auth/register', () => {
       password: 'password123',
     });
     expect(res.status).toBe(400);
+  });
+});
+
+describe('JWT secret configuration', () => {
+  it('requires JWT_SECRET in production', () => {
+    const prevEnv = process.env.NODE_ENV;
+    const prevSecret = process.env.JWT_SECRET;
+    process.env.NODE_ENV = 'production';
+    delete process.env.JWT_SECRET;
+    try {
+      expect(() => getJwtSecret()).toThrow(/JWT_SECRET/i);
+    } finally {
+      process.env.NODE_ENV = prevEnv;
+      if (prevSecret === undefined) delete process.env.JWT_SECRET;
+      else process.env.JWT_SECRET = prevSecret;
+    }
   });
 });
 

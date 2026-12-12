@@ -8,7 +8,8 @@
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/server.js",
     "test": "vitest run --reporter=verbose",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "create-admin": "tsx src/scripts/createAdmin.ts"
   },
   "keywords": [],
   "author": "",

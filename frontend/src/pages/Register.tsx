@@ -9,7 +9,6 @@ export default function Register() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [admin, setAdmin] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -18,7 +17,8 @@ export default function Register() {
     setError('');
     setLoading(true);
     try {
-      const data = await authApi.register({ name, email, password, role: admin ? 'admin' : 'user' });
+      // Public registration always creates a standard user account.
+      const data = await authApi.register({ name, email, password });
       login(data.user, data.token);
       navigate('/');
     } catch (err: any) {
@@ -52,10 +52,9 @@ export default function Register() {
           <input type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)}
             className="w-full px-4 py-3 rounded-md border border-[#d9d3ca] bg-white focus:outline-none focus:ring-2 focus:ring-[#c45d2c]/30 focus:border-[#c45d2c]" placeholder="At least 6 characters" />
         </label>
-        <label className="flex items-center gap-2 text-sm text-[#6b6560] pt-1">
-          <input type="checkbox" checked={admin} onChange={(e) => setAdmin(e.target.checked)} className="accent-[#c45d2c] w-4 h-4" />
-          Register as admin <span className="text-[#a39d95]">(for demo/testing)</span>
-        </label>
+        <p className="text-xs text-[#8a847d] bg-[#f7f3ee] border border-[#e8e1d8] rounded-md px-3 py-2">
+          Accounts created here are standard user accounts. Admin access is provisioned separately.
+        </p>
         <button type="submit" disabled={loading} className="w-full py-3 rounded-md bg-[#c45d2c] text-white font-medium hover:bg-[#a44a20] transition-colors disabled:opacity-60">
           {loading ? 'Creating account...' : 'Create account'}
         </button>

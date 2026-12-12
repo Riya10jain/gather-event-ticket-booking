@@ -10,8 +10,12 @@ export default function Home() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
+  const [venue, setVenue] = useState('');
   const [category, setCategory] = useState('all');
+  const [minPrice, setMinPrice] = useState('');
   const [maxPrice, setMaxPrice] = useState('');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
   const [searching, setSearching] = useState(false);
 
   const load = async () => {
@@ -31,13 +35,31 @@ export default function Home() {
 
   const handleSearch = async (e?: React.FormEvent) => {
     e?.preventDefault();
-    setSearching(true);
     setError('');
+
+    if (minPrice && maxPrice && Number(minPrice) > Number(maxPrice)) {
+      setError('Min price cannot be greater than max price.');
+      return;
+    }
+    if (dateFrom && dateTo && dateFrom > dateTo) {
+      setError('Date from cannot be after date to.');
+      return;
+    }
+
+    setSearching(true);
     try {
       const params: Record<string, string> = {};
       if (query.trim()) params.name = query.trim();
+      if (venue.trim()) params.venue = venue.trim();
       if (category !== 'all') params.category = category;
+      if (minPrice) params.min_price = minPrice;
       if (maxPrice) params.max_price = maxPrice;
+      if (dateFrom) params.date_from = new Date(dateFrom).toISOString();
+      if (dateTo) {
+        const end = new Date(dateTo);
+        end.setHours(23, 59, 59, 999);
+        params.date_to = end.toISOString();
+      }
       const data = await eventsApi.search(params);
       setEvents(data.events);
     } catch (err: any) {
@@ -49,8 +71,13 @@ export default function Home() {
 
   const handleReset = () => {
     setQuery('');
+    setVenue('');
     setCategory('all');
+    setMinPrice('');
     setMaxPrice('');
+    setDateFrom('');
+    setDateTo('');
+    setError('');
     load();
   };
 
@@ -69,7 +96,7 @@ export default function Home() {
             Find something <span className="italic text-[#c45d2c]">worth showing up for.</span>
           </h1>
           <p className="mt-5 text-[#6b6560] text-base sm:text-lg max-w-xl leading-relaxed">
-            Concerts, conferences, matches, plays — browse upcoming events and book your seats in a few clicks.
+            Concerts, conferences, matches, plays - browse upcoming events and book your seats in a few clicks.
           </p>
 
           <div className="mt-10 flex gap-8 text-sm">
@@ -88,44 +115,97 @@ export default function Home() {
 
       {/* Search / filters */}
       <section className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
-        <form onSubmit={handleSearch} className="flex flex-col lg:flex-row gap-3 items-stretch lg:items-end">
-          <label className="flex-1">
-            <span className="block text-xs font-medium text-[#6b6560] mb-1.5 tracking-wide uppercase">Search</span>
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Event name or keyword..."
-              className="w-full px-4 py-3 rounded-md border border-[#d9d3ca] bg-white text-[#1a1a1a] placeholder:text-[#b5aea6] focus:outline-none focus:ring-2 focus:ring-[#c45d2c]/30 focus:border-[#c45d2c]"
-            />
-          </label>
-          <label className="w-full lg:w-48">
-            <span className="block text-xs font-medium text-[#6b6560] mb-1.5 tracking-wide uppercase">Category</span>
-            <select
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              className="w-full px-4 py-3 rounded-md border border-[#d9d3ca] bg-white text-[#1a1a1a] focus:outline-none focus:ring-2 focus:ring-[#c45d2c]/30 focus:border-[#c45d2c]"
-            >
-              {CATEGORIES.map((c) => <option key={c} value={c}>{c === 'all' ? 'All categories' : c.charAt(0).toUpperCase() + c.slice(1)}</option>)}
-            </select>
-          </label>
-          <label className="w-full lg:w-40">
-            <span className="block text-xs font-medium text-[#6b6560] mb-1.5 tracking-wide uppercase">Max price</span>
-            <input
-              type="number"
-              min="0"
-              value={maxPrice}
-              onChange={(e) => setMaxPrice(e.target.value)}
-              placeholder="Any"
-              className="w-full px-4 py-3 rounded-md border border-[#d9d3ca] bg-white text-[#1a1a1a] placeholder:text-[#b5aea6] focus:outline-none focus:ring-2 focus:ring-[#c45d2c]/30 focus:border-[#c45d2c]"
-            />
-          </label>
-          <div className="flex gap-2">
-            <button type="submit" disabled={searching} className="px-6 py-3 rounded-md bg-[#1a1a1a] text-white font-medium hover:bg-[#333] transition-colors disabled:opacity-60">
-              {searching ? 'Searching...' : 'Search'}
-            </button>
-            <button type="button" onClick={handleReset} className="px-4 py-3 rounded-md border border-[#d9d3ca] text-[#6b6560] hover:border-[#1a1a1a] hover:text-[#1a1a1a] transition-colors">
-              Reset
-            </button>
+        <form onSubmit={handleSearch} className="bg-white border border-[#e6e1da] rounded-lg p-4 sm:p-5 space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-semibold text-[#1a1a1a]">Search & filter events</h2>
+              <p className="text-xs text-[#8a847d] mt-0.5">Find events by name, venue, category, date, or price.</p>
+            </div>
+            <button type="button" onClick={handleReset} className="text-sm text-[#6b6560] hover:text-[#c45d2c] underline underline-offset-4">Clear filters</button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
+            <label className="block">
+              <span className="block text-xs font-medium text-[#6b6560] mb-1.5 tracking-wide uppercase">Event name</span>
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search by name..."
+                className="w-full px-4 py-3 rounded-md border border-[#d9d3ca] bg-[#fcfaf7] text-[#1a1a1a] placeholder:text-[#b5aea6] focus:outline-none focus:ring-2 focus:ring-[#c45d2c]/30 focus:border-[#c45d2c]"
+              />
+            </label>
+            <label className="block">
+              <span className="block text-xs font-medium text-[#6b6560] mb-1.5 tracking-wide uppercase">Venue</span>
+              <input
+                value={venue}
+                onChange={(e) => setVenue(e.target.value)}
+                placeholder="Search by venue..."
+                className="w-full px-4 py-3 rounded-md border border-[#d9d3ca] bg-[#fcfaf7] text-[#1a1a1a] placeholder:text-[#b5aea6] focus:outline-none focus:ring-2 focus:ring-[#c45d2c]/30 focus:border-[#c45d2c]"
+              />
+            </label>
+            <label className="block">
+              <span className="block text-xs font-medium text-[#6b6560] mb-1.5 tracking-wide uppercase">Category</span>
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                className="w-full px-4 py-3 rounded-md border border-[#d9d3ca] bg-[#fcfaf7] text-[#1a1a1a] focus:outline-none focus:ring-2 focus:ring-[#c45d2c]/30 focus:border-[#c45d2c]"
+              >
+                {CATEGORIES.map((c) => <option key={c} value={c}>{c === 'all' ? 'All categories' : c.charAt(0).toUpperCase() + c.slice(1)}</option>)}
+              </select>
+            </label>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block">
+                <span className="block text-xs font-medium text-[#6b6560] mb-1.5 tracking-wide uppercase">Min price</span>
+                <input
+                  type="number"
+                  min="0"
+                  value={minPrice}
+                  onChange={(e) => setMinPrice(e.target.value)}
+                  placeholder="0"
+                  className="w-full px-4 py-3 rounded-md border border-[#d9d3ca] bg-[#fcfaf7] text-[#1a1a1a] placeholder:text-[#b5aea6] focus:outline-none focus:ring-2 focus:ring-[#c45d2c]/30 focus:border-[#c45d2c]"
+                />
+              </label>
+              <label className="block">
+                <span className="block text-xs font-medium text-[#6b6560] mb-1.5 tracking-wide uppercase">Max price</span>
+                <input
+                  type="number"
+                  min="0"
+                  value={maxPrice}
+                  onChange={(e) => setMaxPrice(e.target.value)}
+                  placeholder="Any"
+                  className="w-full px-4 py-3 rounded-md border border-[#d9d3ca] bg-[#fcfaf7] text-[#1a1a1a] placeholder:text-[#b5aea6] focus:outline-none focus:ring-2 focus:ring-[#c45d2c]/30 focus:border-[#c45d2c]"
+                />
+              </label>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3 items-end">
+            <label className="block">
+              <span className="block text-xs font-medium text-[#6b6560] mb-1.5 tracking-wide uppercase">Date from</span>
+              <input
+                type="date"
+                value={dateFrom}
+                onChange={(e) => setDateFrom(e.target.value)}
+                className="w-full px-4 py-3 rounded-md border border-[#d9d3ca] bg-[#fcfaf7] text-[#1a1a1a] focus:outline-none focus:ring-2 focus:ring-[#c45d2c]/30 focus:border-[#c45d2c]"
+              />
+            </label>
+            <label className="block">
+              <span className="block text-xs font-medium text-[#6b6560] mb-1.5 tracking-wide uppercase">Date to</span>
+              <input
+                type="date"
+                value={dateTo}
+                onChange={(e) => setDateTo(e.target.value)}
+                className="w-full px-4 py-3 rounded-md border border-[#d9d3ca] bg-[#fcfaf7] text-[#1a1a1a] focus:outline-none focus:ring-2 focus:ring-[#c45d2c]/30 focus:border-[#c45d2c]"
+              />
+            </label>
+            <div className="xl:col-span-2 flex gap-2 md:justify-end">
+              <button type="submit" disabled={searching} className="px-6 py-3 rounded-md bg-[#1a1a1a] text-white font-medium hover:bg-[#333] transition-colors disabled:opacity-60">
+                {searching ? 'Searching...' : 'Apply filters'}
+              </button>
+              <button type="button" onClick={handleReset} className="px-4 py-3 rounded-md border border-[#d9d3ca] text-[#6b6560] hover:border-[#1a1a1a] hover:text-[#1a1a1a] transition-colors">
+                Reset
+              </button>
+            </div>
           </div>
         </form>
       </section>

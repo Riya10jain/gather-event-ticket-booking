@@ -6,7 +6,8 @@ import { AppError } from '../services/authService';
 
 const router = Router();
 
-router.get('/', (req, res) => {
+// Public: visitors can browse upcoming events without authentication.
+router.get('/', (_req, res) => {
   try {
     const events = listUpcomingEvents();
     res.json({ events });
@@ -15,6 +16,7 @@ router.get('/', (req, res) => {
   }
 });
 
+// Public: visitors can search upcoming events without authentication.
 router.get('/search', (req, res) => {
   try {
     const { name, venue, category, date_from, date_to, min_price, max_price } = req.query;

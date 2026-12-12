@@ -1,6 +1,7 @@
 import { initDb, closeDb, getDb } from '../src/db/database';
 import { createApp } from '../src/app';
 import request from 'supertest';
+import bcrypt from 'bcryptjs';
 import fs from 'fs';
 import path from 'path';
 
@@ -31,7 +32,20 @@ export async function registerUser(app: any, overrides: Partial<{ name: string; 
 }
 
 export async function registerAdmin(app: any) {
-  return registerUser(app, { name: 'Admin', email: `admin${Date.now()}${Math.random()}@example.com`, role: 'admin' });
+  // Admin accounts are provisioned outside public registration.
+  // For tests we insert an admin user directly in the test DB, then log in via the public API.
+  const payload = {
+    name: 'Admin',
+    email: `admin${Date.now()}${Math.random()}@example.com`,
+    password: 'password123',
+  };
+  const db = getDb();
+  const password_hash = bcrypt.hashSync(payload.password, 10);
+  db.prepare('INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, ?)')
+    .run(payload.name, payload.email.toLowerCase(), password_hash, 'admin');
+
+  const res = await request(app).post('/api/auth/login').send({ email: payload.email, password: payload.password });
+  return { res, payload };
 }
 
 export function futureDate(daysAhead = 7): string {

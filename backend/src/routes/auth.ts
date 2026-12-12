@@ -5,8 +5,9 @@ const router = Router();
 
 router.post('/register', (req, res) => {
   try {
-    const { name, email, password, role } = req.body || {};
-    const result = register({ name, email, password, role });
+    const { name, email, password } = req.body || {};
+    // Security: public registration always creates a standard user account.
+    const result = register({ name, email, password });
     res.status(201).json(result);
   } catch (err: any) {
     handleError(res, err);

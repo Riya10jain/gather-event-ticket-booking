@@ -18,7 +18,7 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
 }
 
 export const authApi = {
-  register: (body: { name: string; email: string; password: string; role?: string }) =>
+  register: (body: { name: string; email: string; password: string }) =>
     api<{ user: any; token: string }>('/auth/register', { method: 'POST', body: JSON.stringify(body) }),
   login: (body: { email: string; password: string }) =>
     api<{ user: any; token: string }>('/auth/login', { method: 'POST', body: JSON.stringify(body) }),

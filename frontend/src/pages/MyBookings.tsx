@@ -12,6 +12,7 @@ export default function MyBookings() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState<number | null>(null);
+  const [notice, setNotice] = useState('');
 
   const load = async () => {
     setLoading(true);
@@ -29,13 +30,17 @@ export default function MyBookings() {
   useEffect(() => { load(); }, []);
 
   const cancel = async (id: number) => {
-    if (!confirm('Cancel this booking? Your seats will be returned.')) return;
+    const ok = window.confirm('Cancel this booking? Your seats will be returned.');
+    if (!ok) return;
     setBusyId(id);
+    setError('');
+    setNotice('');
     try {
       await bookingsApi.cancel(id);
+      setNotice('Booking cancelled and seats were returned.');
       await load();
     } catch (err: any) {
-      alert(err.message || 'Cancel failed');
+      setError(err.message || 'Cancel failed');
     } finally {
       setBusyId(null);
     }
@@ -54,7 +59,8 @@ export default function MyBookings() {
         <Link to="/" className="text-sm text-[#c45d2c] underline underline-offset-4">Browse events</Link>
       </div>
 
-      {error && <div className="mb-6 p-4 rounded-md bg-[#fbeae6] border border-[#f2cfc6] text-[#a33a1f] text-sm">{error}</div>}
+      {error && <div className="mb-4 p-4 rounded-md bg-[#fbeae6] border border-[#f2cfc6] text-[#a33a1f] text-sm">{error}</div>}
+      {notice && <div className="mb-6 p-4 rounded-md bg-[#edf6f0] border border-[#d5e7da] text-[#2f6a4a] text-sm">{notice}</div>}
 
       {loading ? (
         <p className="text-[#8a847d] py-10">Loading your bookings...</p>
@@ -79,7 +85,7 @@ export default function MyBookings() {
                 <p className="text-sm text-[#6b6560] mt-1">{b.venue} &middot; {fmtDate(b.date_time)}</p>
                 <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
                   <span className="text-[#6b6560]">Tickets: <span className="text-[#1a1a1a] font-medium">{b.tickets}</span></span>
-                  <span className="text-[#6b6560]">Total: <span className="text-[#1a1a1a] font-medium">₹{Number(b.total_price).toLocaleString('en-IN')}</span></span>
+                  <span className="text-[#6b6560]">Total: <span className="text-[#1a1a1a] font-medium">Rs. {Number(b.total_price).toLocaleString('en-IN')}</span></span>
                   <span className="text-[#6b6560]">Booked: <span className="text-[#3d3a36]">{fmtDate(b.booked_at)}</span></span>
                 </div>
               </div>

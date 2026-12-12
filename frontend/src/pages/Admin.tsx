@@ -53,6 +53,22 @@ export default function Admin() {
     e.preventDefault();
     setError('');
     setNotice('');
+
+    if (!form.event_code.trim() || !form.name.trim() || !form.venue.trim() || !form.date_time) {
+      setError('Please fill in all required event fields.');
+      return;
+    }
+    const price = Number(form.ticket_price);
+    const seats = Number(form.seats_available);
+    if (!Number.isFinite(price) || price < 0) {
+      setError('Ticket price must be a non-negative number.');
+      return;
+    }
+    if (!Number.isInteger(seats) || seats < 0) {
+      setError('Seats available must be a non-negative whole number.');
+      return;
+    }
+
     setSaving(true);
     const payload = {
       event_code: form.event_code.trim(),
@@ -60,16 +76,16 @@ export default function Admin() {
       venue: form.venue.trim(),
       category: form.category.trim(),
       date_time: new Date(form.date_time).toISOString(),
-      ticket_price: Number(form.ticket_price),
-      seats_available: Number(form.seats_available),
+      ticket_price: price,
+      seats_available: seats,
     };
     try {
       if (editingId) {
         await eventsApi.update(editingId, payload);
-        setNotice('Event updated.');
+        setNotice('Event updated successfully.');
       } else {
         await eventsApi.create(payload);
-        setNotice('Event created.');
+        setNotice('Event created successfully.');
       }
       resetForm();
       await load();
@@ -126,10 +142,18 @@ export default function Admin() {
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12">
       <p className="text-[11px] tracking-[0.25em] uppercase text-[#8a847d] mb-3">Management</p>
       <h1 className="serif text-4xl text-[#1a1a1a] mb-2">Admin dashboard</h1>
-      <p className="text-[#6b6560] mb-8">Create, update, and manage events and seating.</p>
+      <p className="text-[#6b6560] mb-8">Create, update, and manage events and seating from one place.</p>
 
       {error && <div className="mb-4 p-4 rounded-md bg-[#fbeae6] border border-[#f2cfc6] text-[#a33a1f] text-sm">{error}</div>}
       {notice && <div className="mb-4 p-4 rounded-md bg-[#edf6f0] border border-[#d5e7da] text-[#2f6a4a] text-sm">{notice}</div>}
+
+      {/* Summary */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-8">
+        <div className="bg-white border border-[#e6e1da] rounded-lg p-4"><div className="text-xs uppercase tracking-wide text-[#8a847d]">Total events</div><div className="serif text-2xl text-[#1a1a1a] mt-1">{events.length}</div></div>
+        <div className="bg-white border border-[#e6e1da] rounded-lg p-4"><div className="text-xs uppercase tracking-wide text-[#8a847d]">Upcoming</div><div className="serif text-2xl text-[#1a1a1a] mt-1">{events.filter(e => new Date(e.date_time) > new Date()).length}</div></div>
+        <div className="bg-white border border-[#e6e1da] rounded-lg p-4"><div className="text-xs uppercase tracking-wide text-[#8a847d]">Past</div><div className="serif text-2xl text-[#1a1a1a] mt-1">{events.filter(e => new Date(e.date_time) <= new Date()).length}</div></div>
+        <div className="bg-white border border-[#e6e1da] rounded-lg p-4"><div className="text-xs uppercase tracking-wide text-[#8a847d]">Seats open</div><div className="serif text-2xl text-[#1a1a1a] mt-1">{events.reduce((s, e) => s + (e.seats_available || 0), 0)}</div></div>
+      </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-8 items-start">
         {/* Form */}
@@ -157,7 +181,7 @@ export default function Admin() {
               <input required type="datetime-local" value={form.date_time} onChange={(e) => set('date_time', e.target.value)} className={inputCls} />
             </Field>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Ticket price (₹)">
+              <Field label="Ticket price (Rs.)">
                 <input required type="number" min="0" step="0.01" value={form.ticket_price} onChange={(e) => set('ticket_price', e.target.value)} placeholder="0" className={inputCls} />
               </Field>
               <Field label="Seats available">
@@ -199,7 +223,7 @@ export default function Admin() {
                         </div>
                         <h3 className="font-semibold text-[#1a1a1a]">{ev.name}</h3>
                         <p className="text-sm text-[#6b6560]">{ev.venue} &middot; {new Date(ev.date_time).toLocaleString()}</p>
-                        <p className="text-sm text-[#6b6560] mt-1">₹{Number(ev.ticket_price).toLocaleString('en-IN')} &middot; <span className={ev.seats_available === 0 ? 'text-[#b04a3a] font-medium' : 'text-[#3f7a55] font-medium'}>{ev.seats_available} seats left</span></p>
+                        <p className="text-sm text-[#6b6560] mt-1">Rs. {Number(ev.ticket_price).toLocaleString('en-IN')} &middot; <span className={ev.seats_available === 0 ? 'text-[#b04a3a] font-medium' : 'text-[#3f7a55] font-medium'}>{ev.seats_available} seats left</span></p>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
                         <button onClick={() => startEdit(ev)} className="px-3 py-2 text-sm rounded-md border border-[#d9d3ca] hover:border-[#1a1a1a] transition-colors">Edit</button>

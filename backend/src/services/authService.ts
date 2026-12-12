@@ -3,14 +3,22 @@ import jwt from 'jsonwebtoken';
 import { getDb } from '../db/database';
 import { AuthPayload, Role, User } from '../types';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'dev-secret-change-me';
 const JWT_EXPIRES_IN = '7d';
+
+export function getJwtSecret(): string {
+  const secret = process.env.JWT_SECRET?.trim();
+  if (secret) return secret;
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('JWT_SECRET environment variable is required in production.');
+  }
+  // Development/test fallback only. Never used in production.
+  return 'dev-insecure-secret-change-me';
+}
 
 export interface RegisterInput {
   name: string;
   email: string;
   password: string;
-  role?: Role;
 }
 
 export interface LoginInput {
@@ -19,7 +27,7 @@ export interface LoginInput {
 }
 
 export function register(input: RegisterInput): { user: Omit<User, 'password_hash'>; token: string } {
-  const { name, email, password, role } = input;
+  const { name, email, password } = input;
   if (!name || !name.trim()) throw new AppError(400, 'Name is required');
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new AppError(400, 'A valid email is required');
   if (!password || password.length < 6) throw new AppError(400, 'Password must be at least 6 characters');
@@ -29,7 +37,8 @@ export function register(input: RegisterInput): { user: Omit<User, 'password_has
   if (existing) throw new AppError(409, 'Email is already registered');
 
   const password_hash = bcrypt.hashSync(password, 10);
-  const userRole: Role = role === 'admin' ? 'admin' : 'user';
+  // Public registration always creates a standard user account.
+  const userRole: Role = 'user';
   const info = db
     .prepare('INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, ?)')
     .run(name.trim(), email.toLowerCase(), password_hash, userRole);
@@ -54,12 +63,12 @@ export function login(input: LoginInput): { user: Omit<User, 'password_hash'>; t
 }
 
 export function signToken(payload: AuthPayload): string {
-  return jwt.sign(payload, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
+  return jwt.sign(payload, getJwtSecret(), { expiresIn: JWT_EXPIRES_IN });
 }
 
 export function verifyToken(token: string): AuthPayload {
   try {
-    return jwt.verify(token, JWT_SECRET) as AuthPayload;
+    return jwt.verify(token, getJwtSecret()) as AuthPayload;
   } catch {
     throw new AppError(401, 'Invalid or expired token');
   }

@@ -10,7 +10,8 @@ function formatDate(iso: string) {
 }
 
 function formatPrice(n: number) {
-  return n === 0 ? 'Free' : `₹${n.toLocaleString('en-IN')}`;
+  if (n === 0) return 'Free';
+  return `Rs. ${n.toLocaleString('en-IN')}`;
 }
 
 export default function EventCard({ event, onBooked }: { event: EventItem; onBooked: () => void }) {
@@ -27,10 +28,18 @@ export default function EventCard({ event, onBooked }: { event: EventItem; onBoo
   const handleBook = async () => {
     if (!user) { navigate('/login'); return; }
     setMsg(null);
+    if (!Number.isInteger(tickets) || tickets < 1) {
+      setMsg({ type: 'err', text: 'Please enter a valid ticket quantity (at least 1).' });
+      return;
+    }
+    if (tickets > event.seats_available) {
+      setMsg({ type: 'err', text: `Only ${event.seats_available} seat(s) are available.` });
+      return;
+    }
     setBooking(true);
     try {
       await eventsApi.book(event.id, tickets);
-      setMsg({ type: 'ok', text: `Booked ${tickets} ticket${tickets > 1 ? 's' : ''}!` });
+      setMsg({ type: 'ok', text: `Booked ${tickets} ticket${tickets > 1 ? 's' : ''} successfully.` });
       setTickets(1);
       onBooked();
     } catch (err: any) {

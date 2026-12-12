@@ -79,13 +79,13 @@ describe('POST /api/events', () => {
 });
 
 describe('GET /api/events', () => {
-  it('lists upcoming events only', async () => {
+  it('lists upcoming events only (public, no auth required)', async () => {
     const { token } = await createEventAsAdmin({ event_code: 'FUT-1', date_time: futureDate(5) });
     // create a past event by inserting directly through API? Can't because API doesn't block past creation, but listing filters.
     await request(app).post('/api/events').set('Authorization', `Bearer ${token}`).send(eventPayload({ event_code: 'PAST-1', date_time: pastDate() }));
     await request(app).post('/api/events').set('Authorization', `Bearer ${token}`).send(eventPayload({ event_code: 'FUT-2', date_time: futureDate(10) }));
 
-    const res = await request(app).get('/api/events').set('Authorization', `Bearer ${token}`);
+    const res = await request(app).get('/api/events'); // no auth header
     expect(res.status).toBe(200);
     const codes = res.body.events.map((e: any) => e.event_code);
     expect(codes).toContain('FUT-1');
@@ -95,24 +95,25 @@ describe('GET /api/events', () => {
 });
 
 describe('GET /api/events/search', () => {
-  it('filters by name, venue, category, date range, price range', async () => {
+  it('filters by name, venue, category, date range, price range (public, no auth required)', async () => {
     const { token } = await createEventAsAdmin({ event_code: 'S1', name: 'Rock Concert', venue: 'Stadium', category: 'concert', ticket_price: 1000, date_time: futureDate(3) });
     await request(app).post('/api/events').set('Authorization', `Bearer ${token}`).send(eventPayload({ event_code: 'S2', name: 'Tech Conf', venue: 'Hall A', category: 'conference', ticket_price: 500, date_time: futureDate(10) }));
     await request(app).post('/api/events').set('Authorization', `Bearer ${token}`).send(eventPayload({ event_code: 'S3', name: 'Jazz Night', venue: 'Stadium', category: 'concert', ticket_price: 2000, date_time: futureDate(20) }));
 
-    let res = await request(app).get('/api/events/search').set('Authorization', `Bearer ${token}`).query({ name: 'rock' });
+    let res = await request(app).get('/api/events/search').query({ name: 'rock' }); // no auth header
+    expect(res.status).toBe(200);
     expect(res.body.events.map((e: any) => e.event_code)).toEqual(['S1']);
 
-    res = await request(app).get('/api/events/search').set('Authorization', `Bearer ${token}`).query({ venue: 'stadium' });
+    res = await request(app).get('/api/events/search').query({ venue: 'stadium' });
     expect(res.body.events.map((e: any) => e.event_code).sort()).toEqual(['S1', 'S3']);
 
-    res = await request(app).get('/api/events/search').set('Authorization', `Bearer ${token}`).query({ category: 'conference' });
+    res = await request(app).get('/api/events/search').query({ category: 'conference' });
     expect(res.body.events.map((e: any) => e.event_code)).toEqual(['S2']);
 
-    res = await request(app).get('/api/events/search').set('Authorization', `Bearer ${token}`).query({ min_price: 800, max_price: 1500 });
+    res = await request(app).get('/api/events/search').query({ min_price: 800, max_price: 1500 });
     expect(res.body.events.map((e: any) => e.event_code)).toEqual(['S1']);
 
-    res = await request(app).get('/api/events/search').set('Authorization', `Bearer ${token}`).query({ date_from: futureDate(8), date_to: futureDate(15) });
+    res = await request(app).get('/api/events/search').query({ date_from: futureDate(8), date_to: futureDate(15) });
     expect(res.body.events.map((e: any) => e.event_code)).toEqual(['S2']);
   });
 });

@@ -8,7 +8,17 @@ import Admin from './pages/Admin';
 import { useAuth } from './AuthContext';
 
 function Protected({ children, adminOnly = false }: { children: React.ReactNode; adminOnly?: boolean }) {
-  const { user } = useAuth();
+  const { user, isReady } = useAuth();
+
+  // Wait for session restoration (localStorage) before redirecting on refresh.
+  if (!isReady) {
+    return (
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 text-[#6b6560]">
+        Checking session...
+      </div>
+    );
+  }
+
   if (!user) return <Navigate to="/login" replace />;
   if (adminOnly && user.role !== 'admin') return <Navigate to="/" replace />;
   return <>{children}</>;

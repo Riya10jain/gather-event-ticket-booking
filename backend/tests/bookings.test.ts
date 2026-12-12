@@ -55,8 +55,9 @@ describe('POST /api/events/:id/book', () => {
     expect(res.status).toBe(400);
     expect(res.body.error).toMatch(/not enough seats/i);
 
-    // seats unchanged
-    const events = await request(app).get('/api/events').set('Authorization', `Bearer ${token}`);
+    // seats unchanged (public listing is accessible without auth)
+    const events = await request(app).get('/api/events');
+    expect(events.status).toBe(200);
     const updated = events.body.events.find((e: any) => e.id === event.id);
     expect(updated.seats_available).toBe(2);
   });
@@ -156,7 +157,8 @@ describe('POST /api/bookings/:id/cancel', () => {
     expect(res.status).toBe(200);
     expect(res.body.booking.status).toBe('cancelled');
 
-    const events = await request(app).get('/api/events').set('Authorization', `Bearer ${token}`);
+    const events = await request(app).get('/api/events');
+    expect(events.status).toBe(200);
     const updated = events.body.events.find((e: any) => e.id === event.id);
     expect(updated.seats_available).toBe(10);
   });
