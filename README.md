@@ -1,218 +1,352 @@
-﻿# Gather - Event Ticket Booking System
+﻿# 🎟️ Gather – Event Ticket Booking System
 
-A full-stack event ticket booking application built as a TDD kata. It lets people browse upcoming events, book tickets, and manage their bookings, while admins can create and manage events.
+A full-stack event ticket booking platform built as a **Test-Driven Development (TDD) kata**.
 
-## Tech stack
+Gather allows users to discover upcoming events, search and filter events, book tickets, and manage their reservations. Administrators can securely create, update, and manage events and ticket availability.
 
-- **Backend:** Node.js, TypeScript, Express
-- **Database:** SQLite (via \etter-sqlite3\, file-based persistent DB)
-- **Auth:** JWT (Bearer tokens), passwords hashed with \cryptjs\
-- **Frontend:** React + TypeScript (Vite), Tailwind CSS v4, React Router
-- **Tests:** Vitest + Supertest (API integration tests)
+---
 
-## Features
+## ✨ Features
 
-- **Auth:** Register and log in (JWT). Public registration creates standard \user\ accounts only.
-- **Events (public):** List upcoming events and search/filter by name, venue, category, date range, and min/max price without logging in.
-- **Events (admin):** Create, update, delete events, and add seats.
-- **Bookings (authenticated):** Book tickets for an event (select quantity), view \"My Bookings\", and cancel your own booking.
-- **Business rules enforced:**
-  - Event \event_code\ is unique (create/update rejected with a clear error on duplicates).
-  - Ticket count must be a whole number >= 1 and cannot exceed seats available; invalid requests are rejected and seats are not changed.
-  - Past/started events cannot be booked.
-  - Every booking stores user, event, tickets, total price (price at booking time x tickets), booking date/time, and status (\confirmed\/\cancelled\).
-  - Only the booking owner can cancel it, and only before the event starts. Cancellation marks the booking cancelled and returns tickets to seats available. A booking cannot be cancelled twice.
-  - Events with confirmed bookings cannot be deleted (to preserve booking integrity).
+### 👤 Authentication & Authorization
+- User registration and login using JWT authentication.
+- Passwords securely hashed using bcrypt.
+- Public registration creates standard user accounts only.
+- Admin accounts are provisioned through a dedicated script.
+- Protected routes with role-based access control.
 
-## Project structure
+### 🎫 Event Management
+- Browse upcoming events without logging in.
+- Search and filter events by:
+  - Event name
+  - Venue
+  - Category
+  - Date range
+  - Minimum and maximum ticket price
+- Admins can create, update, and delete events.
+- Admins can add seats to existing events.
 
-\\\	ext
-.
-|-- backend/                 # Express + TypeScript API
-|   |-- src/
-|   |   |-- db/              # SQLite init/schema
-|   |   |-- middleware/      # JWT auth & admin guard
-|   |   |-- routes/          # auth, events, bookings routes
-|   |   |-- services/        # business logic (auth/events/bookings)
-|   |   |-- scripts/         # admin provisioning script
-|   |   |-- types/           # shared types
-|   |   |-- app.ts           # Express app
-|   |   \-- server.ts        # entry point
-|   |-- tests/               # Vitest + Supertest API tests
-|   |-- .env.example
-|   |-- package.json
-|   \-- tsconfig.json
-|-- frontend/                # React + Vite + Tailwind SPA
-|   |-- src/
-|   |   |-- components/      # Layout, EventCard
-|   |   |-- pages/           # Home, Login, Register, MyBookings, Admin
-|   |   |-- api.ts           # API client
-|   |   |-- AuthContext.tsx  # auth state
-|   |   \-- types.ts
-|   \-- package.json
-|-- prompts/                 # AI prompt/chat history (see policy)
-\-- README.md
-\\\
+### 📋 Booking Management
+- Book multiple tickets for an event.
+- View personal bookings under **My Bookings**.
+- Cancel bookings before the event starts.
+- Automatically restore available seats after cancellation.
 
-## Setup & running locally
+### 🔒 Business Rules & Validation
+- Event codes must be unique.
+- Ticket quantity must be a whole number greater than or equal to 1.
+- Users cannot book more tickets than the available capacity.
+- Past or already-started events cannot be booked.
+- Booking records preserve the ticket price at the time of booking.
+- Only the booking owner can cancel a booking.
+- A booking cannot be cancelled more than once.
+- Events with confirmed bookings cannot be deleted.
+
+---
+
+## 🛠️ Tech Stack
+
+| Layer | Technologies |
+|---|---|
+| Frontend | React, TypeScript, Vite |
+| Styling | Tailwind CSS v4 |
+| Routing | React Router |
+| Backend | Node.js, Express, TypeScript |
+| Database | SQLite, better-sqlite3 |
+| Authentication | JWT, bcryptjs |
+| Testing | Vitest, Supertest |
+| Version Control | Git, GitHub |
+
+---
+
+## 📁 Project Structure
+
+```text
+Gather/
+│
+├── backend/
+│   ├── src/
+│   │   ├── db/              # Database initialization and schema
+│   │   ├── middleware/      # Authentication and admin middleware
+│   │   ├── routes/          # API routes
+│   │   ├── services/        # Business logic
+│   │   ├── scripts/         # Admin provisioning
+│   │   ├── types/           # TypeScript types
+│   │   ├── app.ts
+│   │   └── server.ts
+│   │
+│   ├── tests/               # API integration tests
+│   ├── .env.example
+│   └── package.json
+│
+├── frontend/
+│   ├── src/
+│   │   ├── components/      # Reusable UI components
+│   │   ├── pages/           # Application pages
+│   │   ├── api.ts           # API client
+│   │   ├── AuthContext.tsx  # Authentication state
+│   │   └── types.ts
+│   └── package.json
+│
+├── prompts/                 # AI prompt and session history
+├── .gitignore
+└── README.md
+```
+
+---
+
+## 🚀 Getting Started
 
 ### Prerequisites
-- Node.js v18+ (tested with v24)
+
+- Node.js v18 or later (tested with v24)
 - npm
+- Git
 
-### 1. Backend
+### 1. Clone the Repository
 
-\\\powershell
+```bash
+git clone https://github.com/Riya10jain/gather-event-ticket-booking.git
+cd gather-event-ticket-booking
+```
+
+### 2. Set Up the Backend
+
+```powershell
 cd backend
 npm install
-\\\
+```
 
-Create a \.env\ (optional for local dev, but recommended):
+Create your environment file:
 
-\\\powershell
+```powershell
 Copy-Item .env.example .env
-\\\
+```
 
-\.env\ values:
-\\\env
+Configure the `.env` file:
+
+```env
 PORT=4000
 DB_PATH=./data/app.db
-
-# Required in production. Use a long random value.
-# Generate example (Node): node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 JWT_SECRET=replace-with-a-long-random-secret
-\\\
+```
 
-Run the API (dev, with auto-reload):
-\\\powershell
+**Security note:** A strong `JWT_SECRET` is required in production. The server refuses to start in production if this secret is missing.
+
+Start the backend:
+
+```bash
 npm run dev
-\\\
-The API starts at \http://localhost:4000\. The SQLite database file is created automatically under \ackend/data/\.
+```
 
-Build & run production-style:
-\\\powershell
-npm run build
-$env:NODE_ENV="production"
-$env:JWT_SECRET="your-long-random-secret"
-npm start
-\\\
+Backend URL: `http://localhost:4000`
 
-> Security note: the server refuses to start in production when \JWT_SECRET\ is missing.
+The SQLite database is created automatically under `backend/data/`.
 
-### 2. Frontend
+### 3. Set Up the Frontend
 
-In a second terminal:
-\\\powershell
+Open a second terminal:
+
+```powershell
 cd frontend
 npm install
 npm run dev
-\\\
-The app runs at \http://localhost:5173\. The Vite dev server proxies \/api\ requests to \http://localhost:4000\.
+```
 
-### 3. Provision an initial admin account (safe)
+Frontend URL: `http://localhost:5173`
 
-Public registration cannot create admin accounts. To create the first admin, run:
+The Vite development server proxies API requests to the backend.
 
-\\\powershell
+### 4. Create an Admin Account
+
+Public registration cannot create administrator accounts.
+
+To provision an initial admin account, run:
+
+```powershell
 cd backend
 npm run create-admin -- --name="Admin User" --email="admin@example.com" --password="password123"
-\\\
+```
 
-You can also set \ADMIN_NAME\, \ADMIN_EMAIL\, and \ADMIN_PASSWORD\ environment variables instead of CLI args.
-The script will not overwrite an existing user or promote roles automatically.
+Alternatively, you can provide `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` environment variables.
 
-### 4. Using the app
+The script does not overwrite existing users or automatically promote their roles.
 
-1. Open \http://localhost:5173\.
-2. Register a normal user account (public registration always creates role \user\).
-3. Provision an admin using the command above, then log in as admin.
-4. As admin, go to **Admin** to create events and add seats.
-5. As a user, browse/search events on the home page, pick ticket count, and click **Book tickets**.
-6. View/cancel your bookings on **My bookings**.
+### 5. Use the Application
 
-## API endpoints
+1. Open `http://localhost:5173`.
+2. Register a normal user account.
+3. Log in using your credentials.
+4. Log in with a separately provisioned admin account to access the Admin section.
+5. Create events and manage ticket availability as an administrator.
+6. Browse events and book tickets as a user.
+7. View or cancel eligible bookings under **My Bookings**.
 
-### Auth
-- \POST /api/auth/register\ - register \{ name, email, password }\ (public; always creates a \user\ role)
-- \POST /api/auth/login\ - login \{ email, password }\
+---
+
+## 🔌 API Endpoints
+
+### Authentication
+
+| Method | Endpoint | Description | Access |
+|---|---|---|---|
+| POST | `/api/auth/register` | Register a user | Public |
+| POST | `/api/auth/login` | Log in | Public |
 
 ### Events
-- \GET /api/events\ - list upcoming events (**public**)
-- \GET /api/events/search\ - search/filter by \
-ame\, \enue\, \category\, \date_from\, \date_to\, \min_price\, \max_price\ (**public**)
-- \POST /api/events\ - create event (**admin**, auth required)
-- \PUT /api/events/:id\ - update event (**admin**)
-- \DELETE /api/events/:id\ - delete event (**admin**)
-- \POST /api/events/:id/book\ - book tickets \{ "tickets": N }\ (auth required)
-- \POST /api/events/:id/add-seats\ - add seats \{ "seats": N }\ (**admin**)
+
+| Method | Endpoint | Description | Access |
+|---|---|---|---|
+| GET | `/api/events` | List upcoming events | Public |
+| GET | `/api/events/search` | Search and filter events | Public |
+| POST | `/api/events` | Create an event | Admin |
+| PUT | `/api/events/:id` | Update an event | Admin |
+| DELETE | `/api/events/:id` | Delete an event | Admin |
+| POST | `/api/events/:id/book` | Book event tickets | Authenticated |
+| POST | `/api/events/:id/add-seats` | Add seats to an event | Admin |
 
 ### Bookings
-- \GET /api/bookings/me\ - list logged-in user's bookings (auth required)
-- \POST /api/bookings/:id/cancel\ - cancel a booking (owner only, before event start)
 
-## Running tests
+| Method | Endpoint | Description | Access |
+|---|---|---|---|
+| GET | `/api/bookings/me` | View personal bookings | Authenticated |
+| POST | `/api/bookings/:id/cancel` | Cancel a booking | Booking owner |
 
-\\\powershell
+**Booking request example:**
+
+```json
+{
+  "tickets": 2
+}
+```
+
+**Event search filters:**
+
+The public search endpoint supports filters for event name, venue, category, date range, and minimum/maximum price.
+
+---
+
+## 🧪 Testing
+
+The backend uses **Vitest and Supertest** for API integration testing.
+
+Run the test suite:
+
+```bash
 cd backend
 npm test
-\\\
+```
 
-Backend build:
-\\\powershell
-cd backend
+Build the backend:
+
+```bash
 npm run build
-\\\
+```
 
-Frontend build:
-\\\powershell
+Build the frontend:
+
+```bash
 cd frontend
 npm run build
-\\\
+```
 
-## Test report
+### Latest Test Results
 
-Latest local run (Vitest + Supertest):
+| Metric | Result |
+|---|---:|
+| Test files passed | 3 |
+| Tests passed | 43 |
+| Test files failed | 0 |
+| Tests failed | 0 |
 
-- **Test files:** 3 passed (3)
-- **Tests:** 43 passed (43)
+### Test Coverage Areas
 
-Suites:
-- \	ests/auth.test.ts\ - registration/login validation, duplicate email, wrong credentials, public registration cannot create admin, JWT secret required in production
-- \	ests/events.test.ts\ - admin create/update/delete/add-seats, auth/role guards, unique event code, public listing, public search filters
-- \	ests/bookings.test.ts\ - booking happy path, seat decrement, overbooking/invalid counts/past-event rejection, my-bookings, cancel (owner-only, no double-cancel, no cancel after start, seat return)
+- **Authentication:** Registration, login, input validation, duplicate email, invalid credentials, admin registration protection, and production JWT configuration.
+- **Events:** Event creation, updating, deletion, seat management, authorization, unique event codes, public listing, and search filters.
+- **Bookings:** Successful bookings, seat availability, invalid quantities, overbooking, past-event restrictions, booking history, ownership validation, cancellation, and seat restoration.
 
-## Screenshots
+*Results above reflect the latest local test run reported during development.*
 
-Add actual screenshots after they are captured (do not use placeholders from old runs). Suggested files:
+---
 
-- \screenshots/home.png\ - Events listing & search
-- \screenshots/booking.png\ - Booking flow
-- \screenshots/my-bookings.png\ - My bookings & cancel
-- \screenshots/admin.png\ - Admin event management
-- \screenshots/auth.png\ - Login/Register
+## 📸 Application Screenshots
 
-## My AI Usage
+Add genuine screenshots of the completed application in a `screenshots/` directory.
 
-### Which AI tools I used
-- **OpenCode (GPT-5.4 mini)** - used as an in-session coding assistant to inspect, fix, and verify this project.
+Suggested screenshots:
 
-### How I used them
-- I used the AI assistant to inspect the existing codebase and identify gaps against the assessment requirements.
-- I used it to implement/fix backend routes/services, frontend UI validation/UX, and security/auth issues (public admin registration removal, JWT secret handling, auth restoration guard).
-- I used it to add/update tests and run backend tests/builds and frontend build to verify changes.
-- I reviewed the generated code and only accepted changes after verification.
+| Screenshot | What to Capture |
+|---|---|
+| `home.png` | Event listing and search filters |
+| `booking.png` | Ticket booking flow |
+| `my-bookings.png` | User booking history |
+| `admin.png` | Admin event management |
+| `auth.png` | Login and registration pages |
 
-### Reflection on impact
-- AI sped up debugging and repetitive edits, but I treated outputs as drafts and verified behavior with tests/builds and API smoke checks.
-- The main risk was incorrect assumptions (especially around auth/security and protected routes), so I relied on server-side enforcement and automated checks.
+---
 
-### Notes on AI co-authorship / commits
-- For any commit where an AI tool was used, include an AI co-author trailer, for example:
+## 🤖 AI Usage & Acknowledgement
 
-\\\	ext
+### AI Tool Used
+
+**OpenCode (GPT-5.4 mini)** was used as an AI coding assistant during development.
+
+### How AI Was Used
+
+- Inspected the existing codebase and helped identify gaps against assessment requirements.
+- Assisted with backend routes, services, and business logic.
+- Helped improve frontend validation and user experience.
+- Assisted with authentication and security improvements.
+- Helped write and update automated tests.
+- Supported debugging and build verification.
+
+### Reflection
+
+AI assistance helped speed up debugging, repetitive coding tasks, and implementation.
+
+However, AI-generated suggestions were treated as drafts rather than automatically trusted solutions. Code changes were reviewed and tested before acceptance.
+
+One important learning was that security-related assumptions must be verified carefully. Server-side authorization, validation, and automated tests were particularly important.
+
+### AI Co-authorship
+
+For AI-assisted commits, the assessment specifies including an appropriate AI co-author trailer, such as:
+
+```text
 Co-authored-by: OpenCode GPT-5.4 mini <AI@users.noreply.github.com>
-\\\
+```
 
-## Prompts / AI chat history
+---
 
-Per the assessment instructions, the \prompts/\ folder is included at the repo root for exporting/saving the exact AI chat/session history used for this assessment (un-summarized, unedited; credentials/personal info may be redacted). See \prompts/README.md\.
+## 💬 Prompts & AI Chat History
+
+The `prompts/` directory is included for the assessment's AI prompt and session history requirements.
+
+It is intended to contain the relevant original AI conversation/session exports, unedited and un-summarized, except for necessary redaction of credentials or personal information.
+
+Refer to `prompts/README.md` for details.
+
+---
+
+## 🔐 Security Notes
+
+- Passwords are hashed before storage.
+- JWT is used for authenticated API requests.
+- Public registration cannot assign administrator privileges.
+- Administrative operations require authorization.
+- Production startup requires a configured JWT secret.
+- Environment files and local database files should not be committed to GitHub.
+
+---
+
+## 👩‍💻 Author
+
+**Riya Jain**
+
+GitHub: [@Riya10jain](https://github.com/Riya10jain)
+
+Project: [Gather – Event Ticket Booking System](https://github.com/Riya10jain/gather-event-ticket-booking)
+
+---
+
+*Built as a full-stack development and TDD practice project.*
