@@ -275,13 +275,17 @@ Add genuine screenshots of the completed application in a `screenshots/` directo
 
 Suggested screenshots:
 
-<img width="941" height="530" alt="6" src="https://github.com/user-attachments/assets/4a50bb15-7a48-4ccb-b34d-8e4b5722c7aa" />
-<img width="1920" height="1200" alt="5" src="https://github.com/user-attachments/assets/bfcc109a-e577-4583-aa95-3bb6b8a6f71e" />
-<img width="1920" height="1200" alt="4" src="https://github.com/user-attachments/assets/d7d1925c-7c3e-46f9-a3b8-7ccc53cfefe1" />
-<img width="1920" height="1200" alt="3" src="https://github.com/user-attachments/assets/ddd23491-5740-404f-a7d9-68892235eb4e" />
-<img width="1920" height="1200" alt="1" src="https://github.com/user-attachments/assets/916b7985-3310-4268-8377-0373e28d84ca" />
 <img width="1920" height="1200" alt="0" src="https://github.com/user-attachments/assets/ce7cd929-b4d0-49ae-8aa9-ead0f429042b" />
 
+<img width="1920" height="1200" alt="1" src="https://github.com/user-attachments/assets/916b7985-3310-4268-8377-0373e28d84ca" />
+
+<img width="1920" height="1200" alt="3" src="https://github.com/user-attachments/assets/ddd23491-5740-404f-a7d9-68892235eb4e" />
+
+<img width="1920" height="1200" alt="4" src="https://github.com/user-attachments/assets/d7d1925c-7c3e-46f9-a3b8-7ccc53cfefe1" />
+
+<img width="1920" height="1200" alt="5" src="https://github.com/user-attachments/assets/bfcc109a-e577-4583-aa95-3bb6b8a6f71e" />
+
+<img width="941" height="530" alt="6" src="https://github.com/user-attachments/assets/4a50bb15-7a48-4ccb-b34d-8e4b5722c7aa" />
 
 ---
 
